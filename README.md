@@ -7,42 +7,42 @@
 
 > **CECS 451: Artificial Intelligence – Fall 2026**  
 > **Team 4**: Krysler Bagunu, John Bavouset, Reuben Cherian, Frederik Maximilian Wussow  
-> **Phase 2 Deliverable**: Working PoC-to-MVP Prototype & Technical Documentation  
+> **Phase 2 Deliverable**: Working PoC-to-MVP Prototype and Technical Documentation  
 > **Repository**: [https://github.com/Team4-CECS451/ai-finance-coach](https://github.com/Team4-CECS451/ai-finance-coach) *(placeholder)*
 
 ---
 
-## 📌 Executive Summary & Project Objective
+## 1. Executive Summary and Project Objective
 
 Existing budgeting applications (e.g., Mint, Rocket Money, YNAB) focus heavily on retrospective reports—showing users where their money went after it was already spent. For young adults and college students (ages 18–30), this retrospective approach fails to prevent costly mistakes like overdraft fees, unpaid bills, and high-interest credit card debt.
 
-**AI Finance Coach** is a proactive, conversational AI financial assistant that evaluates everyday spending decisions **before the user swipes their card**. By coupling a **deterministic financial rules engine** (which calculates liquid cash, upcoming 14-day obligations, emergency reserves, and category budgets) with an **AI intent and reasoning coach**, the system answers natural language inquiries (e.g., *"Can I afford a $45 dinner tonight?"*) with grounded, verified, and student-empathetic advice.
+**AI Finance Coach** is a proactive, conversational AI financial assistant that evaluates everyday spending decisions **before the user completes a purchase**. By coupling a **deterministic financial rules engine** (which calculates liquid cash, upcoming 14-day obligations, emergency reserves, and category budgets) with an **AI intent and reasoning coach**, the system answers natural language inquiries (e.g., *"Can I afford a $45 dinner tonight?"*) with grounded, verified, and student-empathetic advice.
 
 ---
 
-## 🚀 Key Prototype Features (Phase 2 Completed)
+## 2. Key Prototype Features (Phase 2 Completed)
 
-1. **Deterministic Cash-Flow & Safe-to-Spend Engine**:
+1. **Deterministic Cash-Flow and Safe-to-Spend Engine**:
    - Calculates true discretionary cash using the formula:
      $$\text{Safe-to-Spend} = \max\left(0, \text{Checking Balance} - \text{Upcoming Bills}_{\text{14-Day}} - \text{Emergency Buffer}\right)$$
-   - Prevents AI hallucinations by locking math in Python code rather than letting the LLM estimate numbers.
+   - Prevents AI hallucinations by locking arithmetic in Python code rather than allowing the LLM to estimate numbers.
 
 2. **Dual-Tier Conversational AI Coach**:
-   - **Intent & Entity Extraction**: Parses amounts ($\$XX.XX$), categories, and conversational goals from natural language queries.
+   - **Intent and Entity Extraction**: Parses amounts ($\$XX.XX$), categories, and conversational goals from natural language queries.
    - **External LLM Integration**: Connects to OpenAI-compatible APIs (`gpt-4o-mini`) using safe environment variables.
    - **Deterministic Fallback Synthesizer**: Runs 100% offline out-of-the-box if no API key is provided, ensuring graders can inspect and run the entire AI workflow without external credentials.
 
 3. **Multi-Tier NLP Transaction Classifier**:
    - Classifies raw bank merchant descriptions (e.g., `CSULB 49ER BOOKSTORE TEXTBOOKS`, `CHEVRON 0492 GAS`) into student budget categories.
-   - Outputs category predictions with confidence scores ($0.65$ to $0.99$) and matched keyword rationales.
+   - Outputs category predictions with calibrated confidence scores ($0.65$ to $0.99$) and matched keyword rationales.
 
 4. **Dual User Interfaces**:
-   - **Modern Interactive Web Dashboard**: Serves a single-page responsive UI on `http://localhost:8000` with live metrics, visual category meters, upcoming bills table, transaction ledger, and interactive chat.
-   - **Full-Featured CLI & Test Suite**: Allows instant evaluation, interactive terminal conversations, and 1-click test reproduction with zero dependencies.
+   - **Interactive Web Dashboard**: Serves a single-page responsive UI on `http://localhost:8000` with live metrics, visual category meters, upcoming bills table, transaction ledger, and interactive chat.
+   - **Terminal CLI and Test Suite**: Allows instant evaluation, interactive terminal conversations, and single-command test reproduction with zero dependencies.
 
 ---
 
-## 🏗️ System Architecture & Workflow
+## 3. System Architecture and Workflow
 
 The architecture follows a **Deterministic Grounded RAG (Retrieval-Augmented Generation)** pattern:
 
@@ -84,7 +84,7 @@ For full architectural blueprints, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
-## ⚡ Quick Start & Setup Guide
+## 4. Quick Start and Setup Guide
 
 ### 1. Prerequisites
 - **Python 3.8+** (Tested on Python 3.8, 3.10, 3.11, 3.12, 3.13 on macOS, Linux, and Windows).
@@ -106,12 +106,12 @@ python3 cli.py --test
 =======================================================
    RUNNING CECS 451 PHASE 2 AUTOMATED TEST SUITE
 =======================================================
-Running TC-1 (Safe Affordable Purchase)... -> ✓ PASS
-Running TC-2 (Budget Caution - Exceeds Category Limit)... -> ✓ PASS
-Running TC-3 (High Risk - Threatens Rent/Bills)... -> ✓ PASS
-Running TC-4 (Direct Overdraft Check)... -> ✓ PASS
-Running TC-5 (Information Query - Upcoming Bills)... -> ✓ PASS
-Testing NLP Transaction Classifier... -> ✓ PASS
+Running TC-1 (Safe Affordable Purchase)... -> [PASS]
+Running TC-2 (Budget Caution - Exceeds Category Limit)... -> [PASS]
+Running TC-3 (High Risk - Threatens Rent/Bills)... -> [PASS]
+Running TC-4 (Direct Overdraft Check)... -> [PASS]
+Running TC-5 (Information Query - Upcoming Bills)... -> [PASS]
+Testing NLP Transaction Classifier... -> [PASS]
 >>> ALL PHASE 2 VERIFICATION TESTS PASSED SUCCESSFULLY! <<<
 ```
 
@@ -147,9 +147,9 @@ For detailed platform-specific installation and credential management, see [SETU
 
 ---
 
-## 📂 Codebase Structure & File Explanations
+## 5. Codebase Structure and File Explanations
 
-| File / Directory | Description & Technical Function |
+| File / Directory | Description and Technical Function |
 | :--- | :--- |
 | [`app.py`](app.py) | Lightweight HTTP/REST server using `http.server.ThreadingHTTPServer`. Serves static UI and provides endpoints (`/api/snapshot`, `/api/chat`, `/api/classify`, `/api/reset`). |
 | [`cli.py`](cli.py) | Terminal interface, sample reproducer, and automated test runner for graders. |
@@ -166,27 +166,27 @@ For detailed platform-specific installation and credential management, see [SETU
 
 ---
 
-## 📊 Completed Work vs. Planned Work (Phase 2 Checklist)
+## 6. Completed Work vs. Planned Work (Phase 2 Checklist)
 
 | Area | Completed in Phase 2 (PoC / MVP) | Planned for Phase 3 (Final & Evaluation) |
 | :--- | :--- | :--- |
-| **Financial Calculations** | ✅ Deterministic Safe-to-Spend formula<br>✅ 14-day upcoming bill projection window<br>✅ Emergency buffer reserve protection | ⏳ Multi-month predictive forecasting model<br>⏳ Dynamic emergency fund goal scaling |
-| **AI / NLP Capabilities** | ✅ Intent recognition (Affordability, Bills, Budget, Advice)<br>✅ Entity extraction for dollar amounts & categories<br>✅ Deterministic grounding pipeline (hallucination-free)<br>✅ NLP transaction classifier with confidence scoring | ⏳ Multi-turn dialogue context memory<br>⏳ Advanced fine-tuned categorization model<br>⏳ Comprehensive quantitative evaluation metrics |
-| **Data & Storage** | ✅ SQLite relational database schema<br>✅ Realistic student transaction seed dataset<br>✅ Chat interaction audit log | ⏳ Plaid / sandbox bank OAuth integration<br>⏳ Multi-user profile management |
-| **User Experience** | ✅ Real-time responsive web dashboard<br>✅ Interactive terminal CLI mode<br>✅ Visual decision breakdown drawer | ⏳ Mobile-optimized PWA layout<br>⏳ Proactive browser push notifications |
+| **Financial Calculations** | [Completed] Deterministic Safe-to-Spend formula<br>[Completed] 14-day upcoming bill projection window<br>[Completed] Emergency buffer reserve protection | [Planned] Multi-month predictive forecasting model<br>[Planned] Dynamic emergency fund goal scaling |
+| **AI / NLP Capabilities** | [Completed] Intent recognition (Affordability, Bills, Budget, Advice)<br>[Completed] Entity extraction for dollar amounts and categories<br>[Completed] Deterministic grounding pipeline (hallucination-free)<br>[Completed] NLP transaction classifier with confidence scoring | [Planned] Multi-turn dialogue context memory<br>[Planned] Advanced fine-tuned categorization model<br>[Planned] Comprehensive quantitative evaluation metrics |
+| **Data & Storage** | [Completed] SQLite relational database schema<br>[Completed] Realistic student transaction seed dataset<br>[Completed] Chat interaction audit log | [Planned] Plaid / sandbox bank OAuth integration<br>[Planned] Multi-user profile management |
+| **User Experience** | [Completed] Real-time responsive web dashboard<br>[Completed] Interactive terminal CLI mode<br>[Completed] Visual decision breakdown drawer | [Planned] Mobile-optimized PWA layout<br>[Planned] Proactive browser push notifications |
 
 ---
 
-## 🔐 Security & Privacy Practices
+## 7. Security and Privacy Practices
 
 In accordance with Phase 2 requirements:
 - **No Hardcoded Secrets**: All external API keys are read via `os.environ.get("OPENAI_API_KEY")`. A safe [`.env.example`](.env.example) is provided.
-- **Data Minimization & PII Stripping**: The system operates entirely on synthetic data. In production, personal account numbers and names are stripped before prompt formulation.
+- **Data Minimization and PII Stripping**: The system operates entirely on synthetic data. In production, personal account numbers and names are stripped before prompt formulation.
 - **Hallucination Prevention**: Financial balances and eligibility criteria are computed strictly by deterministic Python algorithms; the AI model only interprets and explains the results.
 
 ---
 
-## 👥 Team Responsibilities & Contributions
+## 8. Team Responsibilities and Contributions
 
 - **Reuben Cherian**: Repository technical documentation ([`README.md`](README.md), [`ARCHITECTURE.md`](ARCHITECTURE.md), [`SETUP.md`](SETUP.md)), code explanation, and GitHub repository configuration.
 - **Krysler Bagunu**: Prototype progress report drafting, market alignment, and Phase 2 deliverable submission.

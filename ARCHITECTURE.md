@@ -14,28 +14,28 @@ To eliminate this vulnerability while retaining conversational empathy, AI Finan
 
 ```
 [ User Natural Language Query ]
-               │
-               ▼
+               |
+               v
    [ Natural Language Understanding ]
    • Extract Dollar Amount ($XX.XX)
    • Extract Spending Category
    • Classify Intent (Affordability, Bills, Budget, Advice)
-               │
-               ▼
-   [ Deterministic Financial Engine ] ◄── [ SQLite State: Balances, Bills, Budgets ]
+               |
+               v
+   [ Deterministic Financial Engine ] <-- [ SQLite State: Balances, Bills, Budgets ]
    • Compute Safe-to-Spend
    • Project 14-Day Bill Obligations
    • Evaluate Decision Matrix (SAFE, CAUTION, NOT RECOMMENDED)
-               │
-               ▼
+               |
+               v
    [ Grounded Context Formulator ]
    • Injects exact verified balances & constraints into prompt
-               │
-               ▼
+               |
+               v
    [ AI Reasoning / Response Synthesizer ]
    • External LLM (OpenAI API) OR Local Grounded Synthesizer
-               │
-               ▼
+               |
+               v
    [ Actionable, Empathetic Student Advice ]
 ```
 
