@@ -1,0 +1,19 @@
+# ===================================================================
+# AI Finance Coach - Python Dependencies (CECS 451 Phase 2)
+# ===================================================================
+# Core Prototype Requirements:
+# The entire core prototype (web server, CLI, SQLite database, NLP classifier,
+# deterministic cash-flow forecasting engine, and local reasoning AI coach)
+# runs entirely using the Python 3.8+ Standard Library with ZERO external dependencies!
+#
+# Standard Library Modules Utilized:
+# - http.server, socketserver (REST API & Web UI serving)
+# - sqlite3 (Local persistent transactional storage)
+# - json, re, mimetypes (Payload parsing & regex entity extraction)
+# - urllib.request, urllib.error (Safe standard-library API calls)
+# - datetime, timedelta (14-day bill forecasting)
+# - unittest (Automated test runner)
+#
+# Optional Enhancements (Only if you wish to use external client libraries):
+# openai>=1.0.0
+# python-dotenv>=1.0.0

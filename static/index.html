@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Finance Coach - CECS 451 Phase 2 Prototype</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="top-nav">
+        <div class="logo-group">
+            <div class="logo-icon">💰</div>
+            <div>
+                <h1>AI Finance Coach</h1>
+                <p class="subtitle">CECS 451 Term Project · Team 4 · Phase 2 Prototype</p>
+            </div>
+        </div>
+        <div class="nav-badges">
+            <span class="badge badge-success">● System Online</span>
+            <span class="badge badge-info">Deterministic Grounded RAG</span>
+            <button id="resetBtn" class="btn-secondary" title="Reset to baseline student data">Reset Demo Data</button>
+        </div>
+    </header>
+
+    <main class="dashboard-container">
+        <!-- Top Metrics Cards -->
+        <section class="metrics-row">
+            <div class="metric-card safe-to-spend-card">
+                <div class="metric-label">DISCRETIONARY SAFE-TO-SPEND</div>
+                <div class="metric-value" id="safeToSpendVal">$0.00</div>
+                <div class="metric-subtext">Cash available after bills & safety buffer</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">LIQUID CHECKING BALANCE</div>
+                <div class="metric-value" id="checkingVal">$0.00</div>
+                <div class="metric-subtext">Current balance in student account</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">UPCOMING BILLS (14-DAY)</div>
+                <div class="metric-value" id="upcomingBillsVal">$0.00</div>
+                <div class="metric-subtext" id="upcomingBillsCount">0 scheduled obligations</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">EMERGENCY SAFETY BUFFER</div>
+                <div class="metric-value" id="bufferVal">$250.00</div>
+                <div class="metric-subtext">Protected reserve floor</div>
+            </div>
+        </section>
+
+        <!-- Main Workspace (2-Column) -->
+        <div class="workspace-grid">
+            <!-- Left Column: Interactive AI Coach Chat -->
+            <section class="panel chat-panel">
+                <div class="panel-header">
+                    <h2>💬 Conversational Spending Coach</h2>
+                    <span class="engine-indicator" id="engineTag">AI Engine: Grounded RAG</span>
+                </div>
+
+                <!-- Preset Prompt Chips -->
+                <div class="prompt-chips">
+                    <span class="chip-label">Try asking:</span>
+                    <button class="chip" data-prompt="Can I afford to spend $25 on dinner at Chipotle tonight?">Affordable Dinner ($25)</button>
+                    <button class="chip" data-prompt="Can I spend $70 on concert tickets this weekend?">Concert Tickets ($70)</button>
+                    <button class="chip" data-prompt="Can I buy an $850 new gaming computer today?">Gaming Laptop ($850)</button>
+                    <button class="chip" data-prompt="What bills are due in the next two weeks?">Upcoming Bills</button>
+                    <button class="chip" data-prompt="How much safe-to-spend money do I have left?">Safe-to-Spend Status</button>
+                </div>
+
+                <!-- Chat Messages Stream -->
+                <div class="chat-stream" id="chatStream">
+                    <div class="chat-bubble bot-bubble">
+                        <div class="bubble-avatar">🤖</div>
+                        <div class="bubble-content">
+                            <p><strong>Hi Alex!</strong> I'm your AI Finance Coach. Before you swipe or tap to buy, ask me anything about your spending. I evaluate your real cash flow, upcoming rent, and category budgets in real time to give you honest, grounded guidance!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Input Form -->
+                <form id="chatForm" class="chat-input-bar">
+                    <input type="text" id="queryInput" placeholder="Ask e.g. 'Can I afford an $80 jacket?' or 'How much can I spend this week?'" autocomplete="off" required>
+                    <button type="submit" id="sendBtn" class="btn-primary">Ask Coach</button>
+                </form>
+
+                <!-- Grounded Decision Math Drawer -->
+                <div class="decision-drawer" id="decisionDrawer" style="display: none;">
+                    <div class="drawer-header">
+                        <h4>🔍 Verifiable Decision Breakdown</h4>
+                        <span id="decisionBadge" class="decision-pill">SAFE</span>
+                    </div>
+                    <div class="drawer-content" id="drawerDetails">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Budget Meters & Upcoming Obligations -->
+            <div class="side-column">
+                <!-- Adaptive Budget Categories -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <h3>📊 Monthly Category Budgets</h3>
+                    </div>
+                    <div class="budget-meters" id="budgetMeters">
+                        <p class="loading-text">Loading category status...</p>
+                    </div>
+                </section>
+
+                <!-- Upcoming Bills Schedule -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <h3>📅 Upcoming 14-Day Obligations</h3>
+                    </div>
+                    <div class="bills-list" id="billsList">
+                        <p class="loading-text">Loading upcoming bills...</p>
+                    </div>
+                </section>
+
+                <!-- Live NLP Classifier Sandbox -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <h3>🧪 AI Transaction Classifier Sandbox</h3>
+                    </div>
+                    <p class="panel-desc">Test how the NLP model categorizes raw bank merchant descriptions:</p>
+                    <div class="classifier-form">
+                        <input type="text" id="rawTxInput" placeholder="e.g. CHEVRON GAS #0421 or CSULB BOOKSTORE" value="CSULB 49ER BOOKSTORE TEXTBOOKS">
+                        <button id="classifyBtn" class="btn-secondary">Classify</button>
+                    </div>
+                    <div id="classifierResult" class="classifier-result"></div>
+                </section>
+
+                <!-- Recent Transactions Log -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <h3>📋 Ingested Student Transactions</h3>
+                    </div>
+                    <div class="table-container">
+                        <table class="tx-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Merchant Description</th>
+                                    <th>Category</th>
+                                    <th>Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="txTableBody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="app-footer">
+        <p><strong>CECS 451 - Artificial Intelligence Term Project</strong> · Phase 2 Prototype</p>
+        <p>Team 4: Krysler Bagunu, John Bavouset, Reuben Cherian, Frederik Maximilian Wussow</p>
+        <p class="disclaimer">Note: Designed for educational personal finance guidance. Deterministic rules govern all math calculations.</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
