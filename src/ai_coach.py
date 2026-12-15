@@ -11,7 +11,7 @@ import urllib.request
 import urllib.error
 from typing import Dict, Any, Optional, Tuple
 
-from src.database import log_chat_interaction, DB_PATH
+from src.database import add_recurring_bill, log_chat_interaction, record_deposit, DB_PATH
 from src.financial_engine import get_financial_snapshot, evaluate_purchase
 from src.classifier import classify_transaction
 
@@ -33,20 +33,24 @@ def extract_entities(user_text: str) -> Tuple[Optional[float], Optional[str]]:
     """
     text = user_text.lower()
 
-    # 1. Extract Amount: Matches $50, $50.00, 50 dollars, 50 bucks, etc.
+    # 1. Extract Amount: Matches $50, $50.00, $800,000, 50 dollars, etc.
     amount = None
-    dollar_match = re.search(r"\$\s*(\d+(?:\.\d{1,2})?)", text)
+    amount_pattern = r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?"
+    dollar_match = re.search(rf"\$\s*({amount_pattern})", text)
     if dollar_match:
-        amount = float(dollar_match.group(1))
+        amount = float(dollar_match.group(1).replace(",", ""))
     else:
-        num_match = re.search(r"(\d+(?:\.\d{1,2})?)\s*(?:dollars|bucks)", text)
+        num_match = re.search(rf"({amount_pattern})\s*(?:dollars|bucks)", text)
         if num_match:
-            amount = float(num_match.group(1))
+            amount = float(num_match.group(1).replace(",", ""))
         else:
             # Fallback: find any standalone number that looks like a cost
-            cost_match = re.search(r"(?:cost|spend|pay|for|buy)\s+(?:about\s+)?(\d+(?:\.\d{1,2})?)", text)
+            cost_match = re.search(
+                rf"(?:cost|spend|pay|for|buy)\s+(?:about\s+)?({amount_pattern})",
+                text
+            )
             if cost_match:
-                amount = float(cost_match.group(1))
+                amount = float(cost_match.group(1).replace(",", ""))
 
     # 2. Extract Category
     category = None
@@ -81,6 +85,22 @@ def recognize_intent(user_text: str, amount: Optional[float]) -> str:
     text = user_text.lower()
     normalized = " ".join(re.sub(r"-+", " ", text).split())
 
+    action_words = ["add", "log", "record", "create", "track", "set up"]
+    has_action = any(_has_phrase(normalized, word) for word in action_words)
+    has_bill = any(_has_phrase(normalized, word) for word in ["bill", "bills", "subscription", "subscriptions", "recurring"])
+
+    if (
+        (
+            has_action
+            and any(_has_phrase(normalized, word) for word in ["deposit", "paycheck", "pay check", "cheque", "check"])
+        )
+        or bool(re.match(r"^(?:please\s+)?deposit\b", normalized))
+    ):
+        return "LOG_DEPOSIT"
+
+    if (has_action and has_bill) or (_has_phrase(normalized, "new") and has_bill):
+        return "ADD_RECURRING_BILL"
+
     if amount is not None or any(_has_phrase(normalized, w) for w in ["afford", "can i buy", "should i buy", "can i spend", "purchase", "get this"]):
         return "AFFORDABILITY_CHECK"
 
@@ -94,6 +114,33 @@ def recognize_intent(user_text: str, amount: Optional[float]) -> str:
         return "SAVINGS_ADVICE"
 
     return "GENERAL"
+
+
+def _extract_due_day(user_text: str) -> Optional[int]:
+    """Extracts a recurring bill's day of the month."""
+    match = re.search(
+        r"\b(?:due(?:\s+on)?|on)\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\b",
+        user_text.lower()
+    )
+    return int(match.group(1)) if match else None
+
+
+def _extract_bill_title(user_text: str) -> str:
+    """Removes request, amount, and due-date wording to find the bill name."""
+    text = user_text.lower()
+    text = re.sub(
+        r"\b(?:due(?:\s+on)?|on)\s+(?:the\s+)?\d{1,2}(?:st|nd|rd|th)?\b.*$",
+        " ",
+        text
+    )
+    text = re.sub(r"\$?\s*\d+(?:\.\d{1,2})?\s*(?:dollars|bucks)?", " ", text)
+    text = re.sub(
+        r"\b(?:please|can|could|would|you|i|need|want|to|my|a|an|the|new|add|log|record|create|track|set|up|"
+        r"bill|bills|subscription|subscriptions|recurring|monthly|due|for|on)\b",
+        " ",
+        text
+    )
+    return " ".join(text.strip(" \t\r\n.,!?").split()).title()
 
 
 def call_llm_api(prompt_system: str, prompt_user: str) -> Optional[str]:
@@ -243,7 +290,9 @@ def generate_local_grounded_response(
             "• *'Can I afford a $45 dinner tonight?'*\n"
             "• *'Can I buy an $80 video game?'*\n"
             "• *'How much safe-to-spend money do I have left?'*\n"
-            "• *'What bills are coming up in the next two weeks?'*"
+            "• *'What bills are coming up in the next two weeks?'*\n"
+            "• *'Log a $500 check deposit.'*\n"
+            "• *'Add a $45 monthly internet bill due on the 15th.'*"
         )
 
 
@@ -259,17 +308,38 @@ def process_user_query(user_query: str, db_path: str = DB_PATH) -> Dict[str, Any
     """
     amount, category = extract_entities(user_query)
     intent = recognize_intent(user_query, amount)
+    if intent == "LOG_DEPOSIT":
+        category = "Income"
+
     snapshot = get_financial_snapshot(db_path)
 
     eval_result = None
+    action_result = None
+    # Apply confirmed logging requests before composing the response.
     if intent == "AFFORDABILITY_CHECK" and amount is not None:
         eval_result = evaluate_purchase(amount, category, db_path)
+    elif intent == "LOG_DEPOSIT" and amount is not None and amount > 0:
+        description = "Check deposit" if _has_phrase(user_query.lower(), "check") else "Income deposit"
+        action_result = record_deposit(description, amount, db_path=db_path)
+        snapshot = get_financial_snapshot(db_path)
+    elif intent == "ADD_RECURRING_BILL":
+        bill_title = _extract_bill_title(user_query)
+        due_day = _extract_due_day(user_query)
+        if amount is not None and amount > 0 and due_day is not None and 1 <= due_day <= 31 and bill_title:
+            bill_category, _, _ = classify_transaction(bill_title)
+            category = bill_category
+            action_result = add_recurring_bill(
+                bill_title, amount, due_day, bill_category, db_path=db_path
+            )
+            snapshot = get_financial_snapshot(db_path)
 
-    decision_status = eval_result["decision"] if eval_result else "INFO"
+    decision_status = eval_result["decision"] if eval_result else (
+        "UPDATED" if action_result else "NEEDS_INFO" if intent in ["LOG_DEPOSIT", "ADD_RECURRING_BILL"] else "INFO"
+    )
 
     # Try external LLM API if configured
     llm_response = None
-    if os.environ.get("OPENAI_API_KEY"):
+    if intent not in ["LOG_DEPOSIT", "ADD_RECURRING_BILL"] and os.environ.get("OPENAI_API_KEY"):
         system_prompt = (
             "You are an empathetic, proactive AI Personal Finance Coach for college students and young adults. "
             "Your role is to guide the user on day-to-day spending decisions and build healthy financial habits. "
@@ -297,9 +367,33 @@ def process_user_query(user_query: str, db_path: str = DB_PATH) -> Dict[str, Any
 
     # Use local grounded generator if LLM was unavailable or not configured
     source = "External LLM (OpenAI API)" if llm_response else "Deterministic Grounded AI Engine"
-    final_response = llm_response if llm_response else generate_local_grounded_response(
-        intent, user_query, amount, category, eval_result, snapshot
-    )
+    if intent == "LOG_DEPOSIT":
+        if action_result:
+            final_response = (
+                f"Logged your **{action_result['description'].lower()}** of **${action_result['amount']:.2f}**. "
+                f"Your checking balance is now **${snapshot['checking_balance']:.2f}**."
+            )
+        else:
+            final_response = "What is the deposit amount? For example, *'Log a $500 check deposit.'*"
+    elif intent == "ADD_RECURRING_BILL":
+        if action_result:
+            final_response = (
+                f"Added **{action_result['title']}** as a monthly bill for **${action_result['amount']:.2f}**, "
+                f"due on day {action_result['due_day_of_month']} ({action_result['category']}). "
+                "It is now included in your upcoming bills and Safe-to-Spend calculations."
+            )
+        elif amount is None or amount <= 0:
+            final_response = "What is the bill amount? For example, *'Add a $45 monthly internet bill due on the 15th.'*"
+        elif _extract_due_day(user_query) is None or not 1 <= (_extract_due_day(user_query) or 0) <= 31:
+            final_response = "What day of the month is this bill due (1–31)? For example, *'Add a $45 monthly internet bill due on the 15th.'*"
+        elif not _extract_bill_title(user_query):
+            final_response = "What is the bill for? For example, *'Add a $45 monthly internet bill due on the 15th.'*"
+        else:
+            final_response = "I couldn't add that bill. Please include its name, a positive amount, and a due day from 1 to 31."
+    else:
+        final_response = llm_response if llm_response else generate_local_grounded_response(
+            intent, user_query, amount, category, eval_result, snapshot
+        )
 
     # Log to SQLite
     log_chat_interaction(
@@ -319,6 +413,7 @@ def process_user_query(user_query: str, db_path: str = DB_PATH) -> Dict[str, Any
         "extracted_category": category,
         "decision": decision_status,
         "evaluation_details": eval_result,
+        "database_updated": action_result is not None,
         "engine_source": source,
         "response": final_response
     }

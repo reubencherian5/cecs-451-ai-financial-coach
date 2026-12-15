@@ -110,6 +110,12 @@ class TestFinanceCoachCore(unittest.TestCase):
         self.assertEqual(amt2, 80.0)
         self.assertEqual(cat2, "Shopping")
 
+        amt3, _ = extract_entities("Can I afford to spend $800,000 on a home?")
+        self.assertEqual(amt3, 800000.0)
+
+        amt4, _ = extract_entities("Would a 1,250.50 dollars laptop fit my budget?")
+        self.assertEqual(amt4, 1250.50)
+
         # Intent recognition
         self.assertEqual(recognize_intent("Can I afford a $30 lunch?", 30.0), "AFFORDABILITY_CHECK")
         self.assertEqual(recognize_intent("What bills are coming up?", None), "BILL_QUERY")
@@ -125,6 +131,55 @@ class TestFinanceCoachCore(unittest.TestCase):
         self.assertEqual(res["extracted_amount"], 35.0)
         self.assertIsNotNone(res["response"])
         self.assertTrue(len(res["response"]) > 20)
+
+        large_purchase = process_user_query("Can I afford a $800,000 home?", self.temp_db_path)
+        self.assertEqual(large_purchase["extracted_amount"], 800000.0)
+        self.assertEqual(large_purchase["evaluation_details"]["amount"], 800000.0)
+
+    def test_coach_logs_deposits_and_recurring_bills(self):
+        """Verify coach logging requests persist correctly and update balances."""
+        fd, db_path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        conn = None
+        try:
+            populate_seed_data(db_path)
+            before = get_financial_snapshot(db_path)
+
+            deposit = process_user_query("Log a $500 check deposit", db_path)
+            self.assertEqual(deposit["recognized_intent"], "LOG_DEPOSIT")
+            self.assertTrue(deposit["database_updated"])
+            self.assertEqual(get_financial_snapshot(db_path)["checking_balance"], before["checking_balance"] + 500.0)
+
+            question = process_user_query("Can I deposit $500?", db_path)
+            self.assertNotEqual(question["recognized_intent"], "LOG_DEPOSIT")
+            self.assertFalse(question["database_updated"])
+
+            conn = get_connection(db_path)
+            cursor = conn.cursor()
+            cursor.execute("SELECT description, amount, category FROM transactions ORDER BY id DESC LIMIT 1")
+            self.assertEqual(tuple(cursor.fetchone()), ("CHECK DEPOSIT", 500.0, "Income"))
+            spent_before = next(c["current_spent"] for c in before["categories"] if c["category"] == "Dining Out")
+            spent_after = next(
+                c["current_spent"] for c in get_financial_snapshot(db_path)["categories"]
+                if c["category"] == "Dining Out"
+            )
+            self.assertEqual(spent_after, spent_before)
+
+            bill = process_user_query("Add a $45 monthly internet bill due on the 15th", db_path)
+            self.assertEqual(bill["recognized_intent"], "ADD_RECURRING_BILL")
+            self.assertTrue(bill["database_updated"])
+            cursor.execute("SELECT title, amount, due_day_of_month, category FROM recurring_bills WHERE title = 'Internet'")
+            self.assertEqual(tuple(cursor.fetchone()), ("Internet", 45.0, 15, "Utilities"))
+
+            incomplete = process_user_query("Add a new recurring bill", db_path)
+            self.assertFalse(incomplete["database_updated"])
+            cursor.execute("SELECT COUNT(*) FROM recurring_bills")
+            self.assertEqual(cursor.fetchone()[0], 7)
+        finally:
+            if conn:
+                conn.close()
+            if os.path.exists(db_path):
+                os.remove(db_path)
 
     def test_record_transaction_updates_balances(self):
         """Verify recording a transaction updates checking balance and category spend."""

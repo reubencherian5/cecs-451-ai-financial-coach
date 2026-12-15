@@ -218,3 +218,90 @@ def record_transaction(
         "category": category,
         "confidence": round(float(confidence), 2)
     }
+
+
+def record_deposit(
+    description: str,
+    amount: float,
+    tx_date: Optional[str] = None,
+    db_path: str = DB_PATH
+) -> Dict[str, Any]:
+    """Records an incoming deposit and adds it to the checking balance."""
+    if amount <= 0:
+        raise ValueError("Deposit amount must be positive.")
+
+    date_str = tx_date or datetime.now().date().isoformat()
+    clean_desc = description.strip().upper()
+    rounded_amt = round(float(amount), 2)
+
+    conn = get_connection(db_path)
+    cursor = conn.cursor()
+    cursor.execute(
+        """
+        INSERT INTO transactions (date, description, amount, category, confidence)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (date_str, clean_desc, rounded_amt, "Income", 1.0)
+    )
+    tx_id = cursor.lastrowid
+
+    cursor.execute(
+        """
+        UPDATE accounts
+        SET checking_balance = ROUND(checking_balance + ?, 2),
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = (SELECT id FROM accounts ORDER BY id ASC LIMIT 1)
+        """,
+        (rounded_amt,)
+    )
+
+    conn.commit()
+    conn.close()
+
+    return {
+        "id": tx_id,
+        "date": date_str,
+        "description": clean_desc,
+        "amount": rounded_amt,
+        "category": "Income",
+        "confidence": 1.0
+    }
+
+
+def add_recurring_bill(
+    title: str,
+    amount: float,
+    due_day_of_month: int,
+    category: str,
+    db_path: str = DB_PATH
+) -> Dict[str, Any]:
+    """Adds a monthly bill to the recurring obligations list."""
+    if amount <= 0:
+        raise ValueError("Bill amount must be positive.")
+    if not 1 <= due_day_of_month <= 31:
+        raise ValueError("Bill due day must be between 1 and 31.")
+    if not title.strip() or not category.strip():
+        raise ValueError("Bill title and category are required.")
+
+    rounded_amt = round(float(amount), 2)
+    conn = get_connection(db_path)
+    cursor = conn.cursor()
+    cursor.execute(
+        """
+        INSERT INTO recurring_bills (title, amount, due_day_of_month, category, frequency)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (title.strip(), rounded_amt, due_day_of_month, category, "monthly")
+    )
+    bill_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+
+    return {
+        "id": bill_id,
+        "title": title.strip(),
+        "amount": rounded_amt,
+        "due_day_of_month": due_day_of_month,
+        "category": category,
+        "frequency": "monthly"
+    }

@@ -258,8 +258,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 drawerActions.innerHTML = "";
             }
 
-            // Refresh snapshot in case new data took effect
-            loadSnapshot();
+            // Refresh affected dashboard data after coach logging requests.
+            if (data.database_updated) {
+                await loadSnapshot();
+                await loadTransactions();
+            } else {
+                loadSnapshot();
+            }
         } catch (err) {
             console.error("Chat error:", err);
             appendMessage("bot", "⚠️ Connection error. Please make sure the backend server is running.");

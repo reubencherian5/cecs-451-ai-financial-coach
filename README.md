@@ -36,7 +36,7 @@ Existing budgeting applications (e.g., Mint, Rocket Money, YNAB) focus heavily o
    - Outputs category predictions with calibrated confidence scores ($0.65$ to $0.99$) and matched keyword rationales.
 
 4. **Dual User Interfaces and Live Transaction Logging**:
-   - **Interactive Web Dashboard**: Serves a single-page responsive UI on `http://localhost:8000` with live metrics, visual category meters, upcoming bills table, live transaction logging (`POST /api/transactions` with auto-categorization and real-time balance/budget updates), and interactive chat.
+   - **Interactive Web Dashboard**: Serves a single-page responsive UI on `http://localhost:8000` with live metrics, visual category meters, upcoming bills table, live transaction logging (`POST /api/transactions` with auto-categorization and real-time balance/budget updates), and interactive chat that can log deposits and add monthly recurring bills.
    - **Terminal CLI, Verification, and Evaluation Suite**: Allows instant evaluation, interactive terminal conversations, single-command test reproduction, and quantitative baseline benchmarking (`python3 cli.py --eval`) with zero dependencies.
 
 ---
