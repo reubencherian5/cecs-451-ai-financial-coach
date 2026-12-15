@@ -217,3 +217,15 @@ In accordance with Phase 2 and Phase 3 requirements:
 - **Krysler Bagunu**: Prototype progress and final report synthesis, market requirement alignment, and Canvas deliverable submissions.
 - **John Bavouset**: Deterministic financial engine implementation, 14-day cash-flow forecasting logic, and test/evaluation scenarios.
 - **Frederik Maximilian Wussow**: Conversational AI pipeline, intent extraction, NLP transaction classifier, and frontend dashboard integration.
+
+---
+
+## 10. AI Disclosure
+
+AI coding assistants were used during development to support the team with:
+- **Debugging**: Diagnosing and resolving edge cases across the NLU intent parser, transaction classifier text normalization, and calendar rollover logic.
+- **Prototype UI Creation**: Assisting with the HTML, CSS, and JavaScript implementation of the interactive web dashboard (`static/index.html`, `static/style.css`, `static/app.js`).
+- **Test Case Authoring**: Drafting unit tests, regression assertions, and labeled evaluation scenarios in `tests/test_core.py` and `eval/evaluate.py`.
+- **Documentation**: Assisting in writing and structuring the repository `README.md`.
+
+All generated code, architectural decisions, evaluation outputs, and documentation were reviewed, verified, and executed by the team.
