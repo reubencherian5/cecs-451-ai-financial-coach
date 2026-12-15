@@ -95,7 +95,7 @@ The Natural Language Understanding (NLU) pipeline in [`src/ai_coach.py`](src/ai_
 Bank merchant descriptions are notoriously cryptic (e.g. `CSULB 49ER BOOKSTORE`, `CHEVRON 0492 GAS`). [`src/classifier.py`](src/classifier.py) implements a multi-tier classification algorithm:
 
 1. **Text Normalization**: Strips store numbers, transaction IDs, special symbols, and applies lowercasing.
-2. **Weighted Keyword Matching**: Evaluates terms against a domain dictionary with importance weights ($w_i \in [1.2, 3.0]$).
+2. **Word-Boundary Weighted Keyword Matching**: Evaluates terms with word-boundary guards (`(?<!\w)...(?!\w)`) against a domain dictionary with importance weights ($w_i \in [1.2, 3.0]$), preventing false substring collisions (e.g., `"bar"` inside `"barber"` or `"gas"` inside `"las vegas"`).
 3. **Confidence Metric**:
    $$\text{Confidence} = \min\left(0.99, \max\left(0.65, 0.65 + \frac{\text{Score}_{\text{max}}}{5.0} \times 0.34\right)\right)$$
 4. **Fallback Handling**: If $\text{Score}_{\text{max}} \le 0$, defaults to `Shopping / Discretionary` with a $0.40$ confidence flag for user audit.

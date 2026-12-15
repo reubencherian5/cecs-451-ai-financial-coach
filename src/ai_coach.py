@@ -51,7 +51,7 @@ def extract_entities(user_text: str) -> Tuple[Optional[float], Optional[str]]:
     # 2. Extract Category
     category = None
     for cat_name, keywords in CATEGORY_KEYWORDS.items():
-        if any(kw in text for kw in keywords):
+        if any(_has_phrase(text, kw) for kw in keywords):
             category = cat_name
             break
 
@@ -64,6 +64,11 @@ def extract_entities(user_text: str) -> Tuple[Optional[float], Optional[str]]:
     return amount, category
 
 
+def _has_phrase(text: str, phrase: str) -> bool:
+    """Matches a word or phrase using word boundaries to avoid substring collisions."""
+    return bool(re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text))
+
+
 def recognize_intent(user_text: str, amount: Optional[float]) -> str:
     """
     Identifies the user's conversational intent:
@@ -74,17 +79,18 @@ def recognize_intent(user_text: str, amount: Optional[float]) -> str:
     - GENERAL: Greetings and general inquiries
     """
     text = user_text.lower()
+    normalized = " ".join(re.sub(r"-+", " ", text).split())
 
-    if amount is not None or any(w in text for w in ["afford", "can i buy", "should i buy", "can i spend", "purchase", "get this"]):
+    if amount is not None or any(_has_phrase(normalized, w) for w in ["afford", "can i buy", "should i buy", "can i spend", "purchase", "get this"]):
         return "AFFORDABILITY_CHECK"
 
-    if any(w in text for w in ["bill", "bills", "rent", "due", "recurring", "subscription"]):
+    if any(_has_phrase(normalized, w) for w in ["bill", "bills", "rent", "due", "recurring", "subscription", "subscriptions"]):
         return "BILL_QUERY"
 
-    if any(w in text for w in ["budget", "safe to spend", "spending money", "how much left", "balance", "remaining"]):
+    if any(_has_phrase(normalized, w) for w in ["budget", "safe to spend", "spending money", "how much left", "balance", "remaining"]):
         return "BUDGET_QUERY"
 
-    if any(w in text for w in ["save", "saving", "emergency fund", "debt", "invest", "advice", "tip"]):
+    if any(_has_phrase(normalized, w) for w in ["save", "saving", "emergency fund", "debt", "invest", "advice", "tip"]):
         return "SAVINGS_ADVICE"
 
     return "GENERAL"
@@ -166,7 +172,7 @@ def generate_local_grounded_response(
                 f"**Verdict: Yes, you can afford this! ({decision})**\n\n"
                 f"- **Purchase**: ${amt:.2f} for {cat}\n"
                 f"- **Safe-to-Spend**: Drops from ${safe_spend:.2f} to **${safe_after:.2f}**\n"
-                f"- **Safety Buffer**: Fully protected ($250.00 untouched)\n"
+                f"- **Safety Buffer**: Fully protected (${snapshot['emergency_buffer']:.2f} untouched)\n"
                 f"- **Bills Covered**: ${bills_total:.2f} in upcoming 14-day bills remain secured.\n\n"
                 f"{rationale}\n\n"
                 f"*Coach Tip: {tradeoff}*"

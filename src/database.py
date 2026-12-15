@@ -3,6 +3,7 @@ AI Finance Coach - Database Management Module
 Handles SQLite schema, connection management, and CRUD helpers.
 """
 
+from datetime import datetime
 import sqlite3
 import os
 from typing import List, Dict, Any, Optional
@@ -154,3 +155,66 @@ def log_chat_interaction(
     inserted_id = cursor.lastrowid
     conn.close()
     return inserted_id or 0
+
+
+def record_transaction(
+    description: str,
+    amount: float,
+    category: str,
+    confidence: float = 1.0,
+    tx_date: Optional[str] = None,
+    db_path: str = DB_PATH
+) -> Dict[str, Any]:
+    """
+    Records a new transaction, deducts the amount from checking balance,
+    and increments current_spent for the matching budget category.
+    """
+    if amount <= 0:
+        raise ValueError("Transaction amount must be positive.")
+
+    date_str = tx_date or datetime.now().date().isoformat()
+    clean_desc = description.strip().upper()
+    rounded_amt = round(float(amount), 2)
+
+    conn = get_connection(db_path)
+    cursor = conn.cursor()
+
+    cursor.execute(
+        """
+        INSERT INTO transactions (date, description, amount, category, confidence)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (date_str, clean_desc, rounded_amt, category, round(float(confidence), 2))
+    )
+    tx_id = cursor.lastrowid
+
+    cursor.execute(
+        """
+        UPDATE accounts
+        SET checking_balance = ROUND(checking_balance - ?, 2),
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = (SELECT id FROM accounts ORDER BY id ASC LIMIT 1)
+        """,
+        (rounded_amt,)
+    )
+
+    cursor.execute(
+        """
+        UPDATE budget_categories
+        SET current_spent = ROUND(current_spent + ?, 2)
+        WHERE LOWER(category) = LOWER(?)
+        """,
+        (rounded_amt, category)
+    )
+
+    conn.commit()
+    conn.close()
+
+    return {
+        "id": tx_id,
+        "date": date_str,
+        "description": clean_desc,
+        "amount": rounded_amt,
+        "category": category,
+        "confidence": round(float(confidence), 2)
+    }

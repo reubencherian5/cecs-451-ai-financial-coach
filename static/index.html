@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Finance Coach - CECS 451 Phase 2 Prototype</title>
+    <title>AI Finance Coach - CECS 451 Phase 3 Prototype</title>
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
             <div class="logo-icon">💰</div>
             <div>
                 <h1>AI Finance Coach</h1>
-                <p class="subtitle">CECS 451 Term Project · Team 4 · Phase 2 Prototype</p>
+                <p class="subtitle">CECS 451 Term Project · Team 4 · Phase 3 Prototype</p>
             </div>
         </div>
         <div class="nav-badges">
@@ -97,6 +97,7 @@
                     <div class="drawer-content" id="drawerDetails">
                         <!-- Populated dynamically via JS -->
                     </div>
+                    <div class="drawer-actions" id="drawerActions"></div>
                 </div>
             </section>
 
@@ -140,6 +141,12 @@
                     <div class="panel-header">
                         <h3>📋 Ingested Student Transactions</h3>
                     </div>
+                    <form id="addTxForm" class="tx-add-form">
+                        <input type="text" id="txDescInput" placeholder="Merchant (e.g. TRADER JOES #102)" required>
+                        <input type="number" id="txAmountInput" placeholder="$ Amount" step="0.01" min="0.01" required>
+                        <button type="submit" id="addTxBtn" class="btn-secondary">Log Tx</button>
+                    </form>
+                    <div id="addTxStatus" class="tx-add-status"></div>
                     <div class="table-container">
                         <table class="tx-table">
                             <thead>
@@ -161,7 +168,7 @@
     </main>
 
     <footer class="app-footer">
-        <p><strong>CECS 451 - Artificial Intelligence Term Project</strong> · Phase 2 Prototype</p>
+        <p><strong>CECS 451 - Artificial Intelligence Term Project</strong> · Phase 3 Prototype</p>
         <p>Team 4: Krysler Bagunu, John Bavouset, Reuben Cherian, Frederik Maximilian Wussow</p>
         <p class="disclaimer">Note: Designed for educational personal finance guidance. Deterministic rules govern all math calculations.</p>
     </footer>

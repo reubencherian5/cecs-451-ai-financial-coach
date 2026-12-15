@@ -425,6 +425,35 @@ body {
     font-size: 14px;
 }
 
+.drawer-actions {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.btn-record {
+    background-color: var(--accent-emerald);
+    color: #06281e;
+    border: none;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.btn-record:hover {
+    opacity: 0.9;
+}
+
+.btn-record:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
 /* Budget Meters */
 .budget-meter-row {
     margin-bottom: 14px;
@@ -517,6 +546,41 @@ body {
 }
 
 /* Transactions Table */
+.tx-add-form {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.tx-add-form input[type="text"] {
+    flex: 2;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    color: var(--text-primary);
+    font-size: 12px;
+    font-family: var(--font-mono);
+}
+
+.tx-add-form input[type="number"] {
+    width: 96px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    color: var(--text-primary);
+    font-size: 12px;
+    font-family: var(--font-mono);
+}
+
+.tx-add-status {
+    font-size: 12px;
+    color: var(--accent-emerald);
+    margin-bottom: 8px;
+    min-height: 16px;
+}
+
 .table-container {
     max-height: 280px;
     overflow-y: auto;

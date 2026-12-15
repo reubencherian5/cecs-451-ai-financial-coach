@@ -84,8 +84,8 @@ http://localhost:8000
 #### What You Can Do in the Web Dashboard:
 1. **View Live Balances**: Inspect Liquid Checking, Upcoming 14-Day Bills, Discretionary Safe-to-Spend, and Protected Safety Buffer.
 2. **Interactive Spending Coach**: Click any of the **Quick Prompt Chips** or enter your own question (e.g., *"Can I spend $30 on sushi tonight?"*).
-3. **Inspect Verifiable Decision Math**: Notice the drawer that opens beneath the chat showing the exact calculations, status code, and category budget changes.
-4. **Test the NLP Classifier Sandbox**: Enter any merchant name (e.g., `TRADER JOES #102` or `CHEVRON GAS`) to see the AI categorize it in real time with a confidence score.
+3. **Inspect Verifiable Decision Math & Record Purchases**: Notice the drawer that opens beneath the chat showing the exact calculations, status code, and category budget changes. For `SAFE` or `CAUTION` items, click **Record Purchase** to simulate completing the purchase and watch balances and category meters update live.
+4. **Test the NLP Classifier Sandbox & Live Ledger**: Enter any merchant name (e.g., `TRADER JOES #102` or `CHEVRON GAS`) in the classifier sandbox, or log a custom transaction directly in the **Ingested Student Transactions** panel.
 5. **Reset Data**: Click "Reset Demo Data" in the navigation bar to reset the database back to initial state.
 
 ---
@@ -140,14 +140,12 @@ This tests the five core scenarios:
 ```bash
 python3 -m unittest tests/test_core.py
 ```
-*Expected Output:*
-```text
-......
-----------------------------------------------------------------------
-Ran 6 tests in 0.007s
 
-OK
+### 3. Phase 3 Quantitative Evaluation & Baseline Comparison
+```bash
+python3 cli.py --eval
 ```
+This runs the benchmark suite (`eval/evaluate.py`) across 60 labeled transactions, 30 NLU queries, and 30 simulated financial scenarios, outputting accuracy/precision/recall/F1 metrics, baseline comparisons, and failure analyses, and saving results to `eval/evaluation_results.json`.
 
 ---
 

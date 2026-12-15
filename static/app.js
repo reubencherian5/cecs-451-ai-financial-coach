@@ -21,8 +21,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const decisionDrawer = document.getElementById("decisionDrawer");
     const decisionBadge = document.getElementById("decisionBadge");
     const drawerDetails = document.getElementById("drawerDetails");
+    const drawerActions = document.getElementById("drawerActions");
     const resetBtn = document.getElementById("resetBtn");
     const engineTag = document.getElementById("engineTag");
+    const addTxForm = document.getElementById("addTxForm");
+    const txDescInput = document.getElementById("txDescInput");
+    const txAmountInput = document.getElementById("txAmountInput");
+    const addTxBtn = document.getElementById("addTxBtn");
+    const addTxStatus = document.getElementById("addTxStatus");
 
     // Classifier elements
     const rawTxInput = document.getElementById("rawTxInput");
@@ -143,9 +149,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 4. Render Verifiable Decision Drawer
-    function renderDecisionDrawer(evalDetails, decision) {
+    function renderDecisionDrawer(evalDetails, decision, sourceQuery) {
         if (!evalDetails) {
             decisionDrawer.style.display = "none";
+            drawerActions.innerHTML = "";
             return;
         }
 
@@ -183,6 +190,42 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
             </div>
         `;
+
+        if (decision === "SAFE" || decision === "CAUTION") {
+            drawerActions.innerHTML = `
+                <span style="font-size: 12px; color: var(--text-secondary);">Simulate completing this purchase to update live balances:</span>
+                <button type="button" id="recordPurchaseBtn" class="btn-record">Record Purchase (${fmt(evalDetails.amount)})</button>
+            `;
+            const recordBtn = document.getElementById("recordPurchaseBtn");
+            recordBtn.addEventListener("click", async () => {
+                recordBtn.disabled = true;
+                recordBtn.textContent = "Recording...";
+                try {
+                    const desc = (sourceQuery || `${evalDetails.category} Purchase`).slice(0, 48);
+                    const res = await fetch("/api/transactions", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            description: desc,
+                            amount: evalDetails.amount,
+                            category: evalDetails.category
+                        })
+                    });
+                    if (!res.ok) throw new Error("Failed to record");
+                    recordBtn.textContent = "Recorded";
+                    appendMessage("bot", `Recorded **${fmt(evalDetails.amount)}** under **${evalDetails.category}**. Checking balance, Safe-to-Spend, and category budgets have been updated.`);
+                    await loadSnapshot();
+                    await loadTransactions();
+                } catch (err) {
+                    recordBtn.disabled = false;
+                    recordBtn.textContent = `Record Purchase (${fmt(evalDetails.amount)})`;
+                }
+            });
+        } else {
+            drawerActions.innerHTML = `
+                <span style="font-size: 12px; color: #fda4af;">Purchase blocked from quick-log due to ${evalDetails.status_code}.</span>
+            `;
+        }
     }
 
     // 5. Submit Chat Query
@@ -209,9 +252,10 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             if (data.evaluation_details) {
-                renderDecisionDrawer(data.evaluation_details, data.decision);
+                renderDecisionDrawer(data.evaluation_details, data.decision, queryText);
             } else {
                 decisionDrawer.style.display = "none";
+                drawerActions.innerHTML = "";
             }
 
             // Refresh snapshot in case new data took effect
@@ -278,7 +322,40 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // 7. Reset Data Handler
+    // 7. Inline Add Transaction Form (Auto-Classified)
+    addTxForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const description = txDescInput.value.trim();
+        const amount = parseFloat(txAmountInput.value);
+        if (!description || isNaN(amount) || amount <= 0) return;
+
+        addTxBtn.disabled = true;
+        addTxBtn.textContent = "Logging...";
+        addTxStatus.textContent = "";
+
+        try {
+            const res = await fetch("/api/transactions", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ description, amount })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Failed to log transaction");
+
+            txDescInput.value = "";
+            txAmountInput.value = "";
+            addTxStatus.textContent = `Logged ${fmt(data.transaction.amount)} as ${data.transaction.category} (${(data.transaction.confidence * 100).toFixed(0)}% confidence).`;
+            await loadSnapshot();
+            await loadTransactions();
+        } catch (err) {
+            addTxStatus.textContent = "Could not log transaction.";
+        } finally {
+            addTxBtn.disabled = false;
+            addTxBtn.textContent = "Log Tx";
+        }
+    });
+
+    // 8. Reset Data Handler
     resetBtn.addEventListener("click", async () => {
         if (!confirm("Reset database to baseline student data?")) return;
         try {

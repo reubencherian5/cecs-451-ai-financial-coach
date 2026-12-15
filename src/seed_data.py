@@ -31,17 +31,17 @@ def populate_seed_data(db_path: str = DB_PATH) -> None:
     )
 
     # 2. Insert Recurring Bills
-    # For a realistic 14-day window test, we set due dates around today's calendar days
+    # Set due days relative to today so the 14-day window demo remains consistent year-round
     today = datetime.now()
-    day = today.day
+    base_date = today.date()
 
     bills = [
-        ("Apartment Rent & Utilities Share", 650.00, 1, "Rent & Housing", 1),
-        ("Campus WiFi Share", 30.00, max(1, (day + 3) % 28 + 1), "Utilities", 1),
-        ("Mint Mobile Student Plan", 35.00, max(1, (day + 5) % 28 + 1), "Utilities", 1),
-        ("Spotify Premium Student", 5.99, max(1, (day + 8) % 28 + 1), "Entertainment", 1),
-        ("Gym / Rec Center Pass", 25.00, max(1, (day + 12) % 28 + 1), "Personal Care", 1),
-        ("Apple iCloud Storage", 2.99, max(1, (day + 16) % 28 + 1), "Utilities", 1),
+        ("Apartment Rent & Utilities Share", 650.00, (base_date + timedelta(days=12)).day, "Rent & Housing", 1),
+        ("Campus WiFi Share", 30.00, (base_date + timedelta(days=4)).day, "Utilities", 1),
+        ("Mint Mobile Student Plan", 35.00, (base_date + timedelta(days=6)).day, "Utilities", 1),
+        ("Spotify Premium Student", 5.99, (base_date + timedelta(days=9)).day, "Entertainment", 1),
+        ("Gym / Rec Center Pass", 25.00, (base_date + timedelta(days=15)).day, "Personal Care", 1),
+        ("Apple iCloud Storage", 2.99, (base_date + timedelta(days=17)).day, "Utilities", 1),
     ]
 
     for title, amt, due_day, cat, autopay in bills:
@@ -54,7 +54,6 @@ def populate_seed_data(db_path: str = DB_PATH) -> None:
         )
 
     # 3. Insert Historical Student Transactions
-    base_date = today.date()
     sample_txs = [
         ((base_date - timedelta(days=1)).isoformat(), "TRADER JOES #112 LONG BEACH", 46.80, "Groceries", 0.98),
         ((base_date - timedelta(days=1)).isoformat(), "STARBUCKS STORE 08492", 6.85, "Dining Out", 0.99),

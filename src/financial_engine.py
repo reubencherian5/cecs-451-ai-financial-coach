@@ -4,6 +4,7 @@ Implements verifiable mathematical models for cash-flow forecasting,
 discretionary safe-to-spend limits, and purchase affordability evaluation.
 """
 
+import calendar
 from datetime import datetime, timedelta
 from typing import Dict, Any, List, Optional
 from src.database import get_connection, DB_PATH
@@ -39,6 +40,7 @@ def get_financial_snapshot(db_path: str = DB_PATH) -> Dict[str, Any]:
     # 2. Upcoming bills in 14-day window
     today = datetime.now()
     current_day = today.day
+    days_in_month = calendar.monthrange(today.year, today.month)[1]
 
     cursor.execute("SELECT title, amount, due_day_of_month, category, is_autopay FROM recurring_bills")
     all_bills = [dict(r) for r in cursor.fetchall()]
@@ -48,12 +50,12 @@ def get_financial_snapshot(db_path: str = DB_PATH) -> Dict[str, Any]:
 
     for bill in all_bills:
         due_day = bill["due_day_of_month"]
-        # Determine days until bill is due
-        if due_day >= current_day:
-            days_away = due_day - current_day
+        effective_due_day = min(due_day, days_in_month)
+        # Determine exact days until bill is due using actual calendar month length
+        if effective_due_day >= current_day:
+            days_away = effective_due_day - current_day
         else:
-            # Assume 30-day month rollover
-            days_away = (30 - current_day) + due_day
+            days_away = (days_in_month - current_day) + due_day
 
         if 0 <= days_away <= 14:
             bill_entry = {

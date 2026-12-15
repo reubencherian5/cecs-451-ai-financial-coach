@@ -1,0 +1,243 @@
+{
+  "generated_at": "2026-12-14T19:48:55",
+  "transaction_classifier": {
+    "dataset_size": 60,
+    "majority_baseline": {
+      "total": 60,
+      "correct": 8,
+      "accuracy": 0.1333,
+      "macro_precision": 0.0148,
+      "macro_recall": 0.1111,
+      "macro_f1": 0.0261,
+      "per_class": {
+        "Groceries": {
+          "precision": 0.1333,
+          "recall": 1.0,
+          "f1": 0.2353,
+          "support": 8
+        },
+        "Dining Out": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 8
+        },
+        "Books & Supplies": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 6
+        },
+        "Transportation": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 7
+        },
+        "Rent & Housing": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5
+        },
+        "Utilities": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 7
+        },
+        "Entertainment": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 7
+        },
+        "Shopping": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 7
+        },
+        "Personal Care": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 5
+        }
+      }
+    },
+    "raw_substring_baseline": {
+      "total": 60,
+      "correct": 57,
+      "accuracy": 0.95,
+      "macro_precision": 0.9583,
+      "macro_recall": 0.946,
+      "macro_f1": 0.9495,
+      "per_class": {
+        "Groceries": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 8
+        },
+        "Dining Out": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 8
+        },
+        "Books & Supplies": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 6
+        },
+        "Transportation": {
+          "precision": 0.875,
+          "recall": 1.0,
+          "f1": 0.9333,
+          "support": 7
+        },
+        "Rent & Housing": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.8889,
+          "support": 5
+        },
+        "Utilities": {
+          "precision": 1.0,
+          "recall": 0.8571,
+          "f1": 0.9231,
+          "support": 7
+        },
+        "Entertainment": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 7
+        },
+        "Shopping": {
+          "precision": 0.75,
+          "recall": 0.8571,
+          "f1": 0.8,
+          "support": 7
+        },
+        "Personal Care": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        }
+      }
+    },
+    "proposed_classifier": {
+      "total": 60,
+      "correct": 58,
+      "accuracy": 0.9667,
+      "macro_precision": 0.9753,
+      "macro_recall": 0.9619,
+      "macro_f1": 0.9652,
+      "per_class": {
+        "Groceries": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 8
+        },
+        "Dining Out": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 8
+        },
+        "Books & Supplies": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 6
+        },
+        "Transportation": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 7
+        },
+        "Rent & Housing": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.8889,
+          "support": 5
+        },
+        "Utilities": {
+          "precision": 1.0,
+          "recall": 0.8571,
+          "f1": 0.9231,
+          "support": 7
+        },
+        "Entertainment": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 7
+        },
+        "Shopping": {
+          "precision": 0.7778,
+          "recall": 1.0,
+          "f1": 0.875,
+          "support": 7
+        },
+        "Personal Care": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        }
+      }
+    },
+    "failures": [
+      {
+        "description": "VENMO PAYMENT ROOMMATE",
+        "expected": "Rent & Housing",
+        "predicted": "Shopping",
+        "confidence": 0.4,
+        "explanation": "No strong keyword matches; classified under general Shopping / Discretionary"
+      },
+      {
+        "description": "APPLE.COM/BILL ICLOUD",
+        "expected": "Utilities",
+        "predicted": "Shopping",
+        "confidence": 0.79,
+        "explanation": "Matched keywords ['apple com'] (weight score: 2.0)"
+      }
+    ]
+  },
+  "nlu_pipeline": {
+    "total_queries": 30,
+    "intent_accuracy": 1.0,
+    "amount_extraction_accuracy": 0.9333,
+    "category_extraction_accuracy": 0.9333,
+    "failures": [
+      {
+        "query": "Can I afford a $2000 used car right now?",
+        "type": "CATEGORY",
+        "expected": "Shopping",
+        "predicted": null
+      },
+      {
+        "query": "Can I afford 2 movie tickets at $18 each?",
+        "type": "AMOUNT",
+        "expected": 36.0,
+        "predicted": 18.0
+      }
+    ]
+  },
+  "financial_engine": {
+    "total_scenarios": 30,
+    "engine_accuracy": 1.0,
+    "naive_baseline_accuracy": 0.3667,
+    "risky_scenarios_count": 21,
+    "naive_false_approvals": 19,
+    "coach_risk_prevention_rate": 1.0,
+    "failures": []
+  }
+}

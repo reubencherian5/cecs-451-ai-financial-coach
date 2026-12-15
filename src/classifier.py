@@ -23,18 +23,18 @@ CATEGORIES = [
 # Domain Keyword Map with weights
 KEYWORD_DICTIONARY: Dict[str, Dict[str, float]] = {
     "Groceries": {
-        "trader joe": 2.5, "ralphs": 2.5, "vons": 2.5, "albertsons": 2.5, "whole foods": 2.5,
+        "trader joe": 2.5, "trader joes": 2.5, "ralphs": 2.5, "vons": 2.5, "albertsons": 2.5, "whole foods": 2.5,
         "safeway": 2.5, "grocery": 2.0, "market": 1.5, "sprouts": 2.5, "supermarket": 2.0,
         "aldi": 2.5, "costco": 1.8, "target grocery": 2.0, "7-eleven": 1.2, "deli": 1.5
     },
     "Dining Out": {
-        "starbucks": 2.5, "chipotle": 2.5, "in-n-out": 2.5, "mcdonald": 2.5, "panda express": 2.5,
+        "starbucks": 2.5, "chipotle": 2.5, "in-n-out": 2.5, "mcdonald": 2.5, "mcdonalds": 2.5, "panda express": 2.5,
         "burger": 2.0, "coffee": 2.0, "cafe": 2.0, "restaurant": 2.0, "taco": 2.0, "pizza": 2.0,
         "boba": 2.5, "sushi": 2.5, "bar": 1.5, "pub": 1.5, "bakery": 1.8, "doordash": 2.2,
         "ubereats": 2.2, "grubhub": 2.2, "dining": 2.0, "diner": 2.0, "noodle": 2.0
     },
     "Books & Supplies": {
-        "bookstore": 2.8, "csulb bookstore": 3.0, "textbook": 2.8, "chegg": 2.8, "pearson": 2.5,
+        "bookstore": 2.8, "csulb bookstore": 3.0, "textbook": 2.8, "textbooks": 2.8, "chegg": 2.8, "pearson": 2.5,
         "mcgraw": 2.5, "cengage": 2.5, "course materials": 2.5, "supplies": 1.8, "stationery": 2.0,
         "barnes & noble": 2.5, "campus store": 2.5, "lab manual": 2.5
     },
@@ -60,7 +60,7 @@ KEYWORD_DICTIONARY: Dict[str, Dict[str, float]] = {
     "Shopping": {
         "amazon": 1.8, "target": 1.8, "walmart": 1.8, "clothing": 2.0, "nike": 2.5, "adidas": 2.5,
         "zara": 2.5, "h&m": 2.5, "uniqlo": 2.5, "shoes": 2.0, "apparel": 2.0, "mall": 1.8,
-        "best buy": 2.2, "apple.com": 2.0
+        "best buy": 2.2, "apple com": 2.0
     },
     "Personal Care": {
         "cvs": 2.2, "walgreens": 2.2, "pharmacy": 2.5, "gym": 2.5, "fitness": 2.2, "salon": 2.5,
@@ -70,11 +70,11 @@ KEYWORD_DICTIONARY: Dict[str, Dict[str, float]] = {
 
 
 def clean_text(raw_text: str) -> str:
-    """Cleans merchant description string for NLP matching."""
+    """Cleans merchant description string for NLP matching while preserving intra-word hyphens."""
     text = raw_text.lower()
     # Remove store numbers, transaction IDs, trailing asterisks
     text = re.sub(r"#[0-9]+|\b\d{4,}\b|\*+", " ", text)
-    text = re.sub(r"[^a-z0-9\s&+]", " ", text)
+    text = re.sub(r"[^a-z0-9\s&+\-]", " ", text)
     return " ".join(text.split())
 
 
@@ -89,7 +89,8 @@ def classify_transaction(raw_description: str) -> Tuple[str, float, str]:
 
     for category, keywords in KEYWORD_DICTIONARY.items():
         for kw, weight in keywords.items():
-            if kw in normalized:
+            # Word-boundary matching prevents false substrings (e.g. 'bar' in 'barber', 'gas' in 'vegas')
+            if re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", normalized):
                 scores[category] += weight
                 matched_clues[category].append(kw)
 

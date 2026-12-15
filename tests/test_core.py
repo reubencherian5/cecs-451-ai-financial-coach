@@ -8,11 +8,12 @@ import os
 import sqlite3
 import tempfile
 
-from src.database import init_db, get_connection
+from src.database import init_db, get_connection, record_transaction
 from src.seed_data import populate_seed_data
 from src.classifier import classify_transaction, clean_text
 from src.financial_engine import get_financial_snapshot, evaluate_purchase
 from src.ai_coach import extract_entities, recognize_intent, process_user_query
+from eval.evaluate import run_full_evaluation
 
 
 class TestFinanceCoachCore(unittest.TestCase):
@@ -52,11 +53,20 @@ class TestFinanceCoachCore(unittest.TestCase):
             ("SPOTIFY USA MONTHLY", "Entertainment"),
             ("APARTMENT LEASING RENT", "Rent & Housing"),
             ("MINT MOBILE PHONE PLAN", "Utilities"),
+            ("MAIN ST BARBER SHOP", "Personal Care"),
         ]
         for desc, expected_cat in test_samples:
             cat, conf, expl = classify_transaction(desc)
             self.assertEqual(cat, expected_cat, f"Failed for '{desc}': got {cat}, expected {expected_cat}")
             self.assertGreaterEqual(conf, 0.70)
+
+        # Ensure word-boundary protection prevents false substring hits ('gas' inside 'vegas')
+        vegas_cat, _, _ = classify_transaction("LAS VEGAS HOTEL RESERVATION")
+        self.assertNotEqual(vegas_cat, "Transportation")
+
+        # Ensure hyphenated merchants preserve hyphens ('7-eleven')
+        seven_eleven_cat, _, _ = classify_transaction("7-ELEVEN SNACKS & DRINKS")
+        self.assertEqual(seven_eleven_cat, "Groceries")
 
     def test_financial_engine_calculations(self):
         """Verify deterministic financial snapshot math."""
@@ -104,6 +114,8 @@ class TestFinanceCoachCore(unittest.TestCase):
         self.assertEqual(recognize_intent("Can I afford a $30 lunch?", 30.0), "AFFORDABILITY_CHECK")
         self.assertEqual(recognize_intent("What bills are coming up?", None), "BILL_QUERY")
         self.assertEqual(recognize_intent("How much safe spending money do I have left?", None), "BUDGET_QUERY")
+        self.assertEqual(recognize_intent("How much safe-to-spend money do I have left?", None), "BUDGET_QUERY")
+        self.assertEqual(recognize_intent("What is my current checking balance?", None), "BUDGET_QUERY")
         self.assertEqual(recognize_intent("How do I save more money?", None), "SAVINGS_ADVICE")
 
     def test_end_to_end_ai_processing(self):
@@ -113,6 +125,33 @@ class TestFinanceCoachCore(unittest.TestCase):
         self.assertEqual(res["extracted_amount"], 35.0)
         self.assertIsNotNone(res["response"])
         self.assertTrue(len(res["response"]) > 20)
+
+    def test_record_transaction_updates_balances(self):
+        """Verify recording a transaction updates checking balance and category spend."""
+        before = get_financial_snapshot(self.temp_db_path)
+        dining_before = next(c["current_spent"] for c in before["categories"] if c["category"] == "Dining Out")
+
+        tx = record_transaction("CHIPOTLE TEST ORDER", 15.00, "Dining Out", 0.95, db_path=self.temp_db_path)
+        self.assertEqual(tx["amount"], 15.00)
+
+        after = get_financial_snapshot(self.temp_db_path)
+        dining_after = next(c["current_spent"] for c in after["categories"] if c["category"] == "Dining Out")
+
+        self.assertAlmostEqual(after["checking_balance"], before["checking_balance"] - 15.00, places=2)
+        self.assertAlmostEqual(dining_after, dining_before + 15.00, places=2)
+
+    def test_phase3_evaluation_suite(self):
+        """Verify the Phase 3 benchmark suite runs and outperforms baselines."""
+        report = run_full_evaluation(save_json=False)
+        clf = report["transaction_classifier"]
+        eng = report["financial_engine"]
+
+        self.assertGreater(
+            clf["proposed_classifier"]["accuracy"],
+            clf["majority_baseline"]["accuracy"]
+        )
+        self.assertEqual(eng["engine_accuracy"], 1.0)
+        self.assertGreater(eng["engine_accuracy"], eng["naive_baseline_accuracy"])
 
 
 if __name__ == "__main__":

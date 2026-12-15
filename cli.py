@@ -16,6 +16,7 @@ from src.seed_data import populate_seed_data
 from src.classifier import classify_transaction
 from src.financial_engine import get_financial_snapshot, evaluate_purchase
 from src.ai_coach import process_user_query
+from eval.evaluate import run_full_evaluation, print_evaluation_report
 
 
 def print_banner():
@@ -158,6 +159,7 @@ def main():
     parser.add_argument("--query", "-q", type=str, help="Process a single spending question")
     parser.add_argument("--summary", "-s", action="store_true", help="Display current financial snapshot and safe-to-spend")
     parser.add_argument("--test", "-t", action="store_true", help="Run automated test suite")
+    parser.add_argument("--eval", "-e", action="store_true", help="Run Phase 3 quantitative evaluation & baseline comparison")
     parser.add_argument("--classify", "-c", type=str, help="Classify a sample transaction description")
     parser.add_argument("--reset", action="store_true", help="Reset database to default sample student data")
     parser.add_argument("--interactive", "-i", action="store_true", help="Run interactive chat mode in terminal")
@@ -197,6 +199,11 @@ def main():
 
     if args.test:
         run_test_suite()
+        return
+
+    if args.eval:
+        report = run_full_evaluation(save_json=True)
+        print_evaluation_report(report)
         return
 
     # Default to interactive mode if no arguments provided

@@ -16,7 +16,7 @@ from urllib.parse import urlparse, parse_qs
 # Ensure local imports work
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from src.database import init_db, get_all_transactions
+from src.database import init_db, get_all_transactions, record_transaction
 from src.seed_data import populate_seed_data
 from src.classifier import classify_transaction
 from src.financial_engine import get_financial_snapshot
@@ -112,6 +112,34 @@ class FinanceCoachRequestHandler(SimpleHTTPRequestHandler):
             })
             return
 
+        elif path == "/api/transactions":
+            desc = str(body.get("description", "")).strip()
+            raw_amount = body.get("amount")
+            category = str(body.get("category", "")).strip()
+
+            try:
+                amount = float(raw_amount)
+            except (TypeError, ValueError):
+                self._send_json({"error": "Invalid amount provided"}, status=HTTPStatus.BAD_REQUEST)
+                return
+
+            if not desc or amount <= 0:
+                self._send_json({"error": "Description and positive amount are required"}, status=HTTPStatus.BAD_REQUEST)
+                return
+
+            if category:
+                confidence = 1.0
+            else:
+                category, confidence, _ = classify_transaction(desc)
+
+            tx = record_transaction(desc, amount, category, confidence)
+            snapshot = get_financial_snapshot()
+            self._send_json(
+                {"status": "success", "transaction": tx, "snapshot": snapshot},
+                status=HTTPStatus.CREATED
+            )
+            return
+
         elif path == "/api/reset":
             populate_seed_data()
             self._send_json({"status": "success", "message": "Database reset to default seed data."})
@@ -133,7 +161,7 @@ def run_server(port: int = 8000):
     server_address = ("0.0.0.0", port)
     httpd = ThreadingHTTPServer(server_address, FinanceCoachRequestHandler)
     print("=" * 65)
-    print(f" AI FINANCE COACH WEB APP (CECS 451 PHASE 2 PROTOTYPE)")
+    print(f" AI FINANCE COACH WEB APP (CECS 451 PHASE 3 PROTOTYPE)")
     print(f" Server running at: http://localhost:{port}")
     print(f" Press Ctrl+C to stop the server")
     print("=" * 65)
